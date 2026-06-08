@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Счетчики событий</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f5f5f5;
+        padding: 20px;
+        margin: 0;
+    }
+
+    h1 {
+        text-align: center;
+    }
+
+    .form {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    input, button {
+        padding: 10px;
+        margin: 5px;
+        font-size: 16px;
+    }
+
+    button {
+        cursor: pointer;
+    }
+
+    .timers {
+        display: grid;
+        gap: 15px;
+    }
+
+    .timer {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .timer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+
+    .timer-title {
+        font-size: 22px;
+        font-weight: bold;
+    }
+
+    .countdown {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    .unit {
+        text-align: center;
+        min-width: 80px;
+    }
+
+    .value {
+        font-size: 32px;
+        font-weight: bold;
+    }
+
+    .label {
+        color: #666;
+    }
+
+    .expired {
+        color: red;
+        font-weight: bold;
+        font-size: 20px;
+    }
+
+    .delete-btn {
+        background: #dc3545;
+        color: white;
+        border: none;
+        border-radius: 5px;
+    }
+
+    .add-btn {
+        background: #28a745;
+        color: white;
+        border: none;
+        border-radius: 5px;
+    }
+</style>
+</head>
+<body>
+
+<h1>Счетчики событий</h1>
+
+<div class="form">
+    <input type="text" id="title" placeholder="Название события">
+
+    <input type="datetime-local" id="datetime">
+
+    <button class="add-btn" onclick="addTimer()">
+        Добавить счетчик
+    </button>
+</div>
+
+<div class="timers" id="timers"></div>
+
+<script>
+let timers = JSON.parse(localStorage.getItem('timers')) || [];
+
+function saveTimers() {
+    localStorage.setItem('timers', JSON.stringify(timers));
+}
+
+function addTimer() {
+    const title = document.getElementById('title').value.trim();
+    const datetime = document.getElementById('datetime').value;
+
+    if (!title || !datetime) {
+        alert('Заполните название и дату.');
+        return;
+    }
+
+    timers.push({
+        id: Date.now(),
+        title,
+        datetime
+    });
+
+    saveTimers();
+    renderTimers();
+
+    document.getElementById('title').value = '';
+}
+
+function deleteTimer(id) {
+    timers = timers.filter(t => t.id !== id);
+    saveTimers();
+    renderTimers();
+}
+
+function createCountdown(targetDate) {
+    const now = new Date();
+    const diff = targetDate - now;
+
+    if (diff <= 0) {
+        return null;
+    }
+
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+    const hours = Math.floor(
+        (diff % (1000 * 60 * 60 * 24))
+        / (1000 * 60 * 60)
+    );
+
+    const minutes = Math.floor(
+        (diff % (1000 * 60 * 60))
+        / (1000 * 60)
+    );
+
+    const seconds = Math.floor(
+        (diff % (1000 * 60))
+        / 1000
+    );
+
+    return {
+        days,
+        hours,
+        minutes,
+        seconds
+    };
+}
+
+function renderTimers() {
+    const container = document.getElementById('timers');
+
+    container.innerHTML = timers.map(timer => {
+
+        const countdown = createCountdown(
+            new Date(timer.datetime)
+        );
+
+        let content = '';
+
+        if (!countdown) {
+            content = `
+                <div class="expired">
+                    Событие наступило
+                </div>
+            `;
+        } else {
+            content = `
+                <div class="countdown">
+                    <div class="unit">
+                        <div class="value">${countdown.days}</div>
+                        <div class="label">Дней</div>
+                    </div>
+
+                    <div class="unit">
+                        <div class="value">${countdown.hours}</div>
+                        <div class="label">Часов</div>
+                    </div>
+
+                    <div class="unit">
+                        <div class="value">${countdown.minutes}</div>
+                        <div class="label">Минут</div>
+                    </div>
+
+                    <div class="unit">
+                        <div class="value">${countdown.seconds}</div>
+                        <div class="label">Секунд</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        return `
+            <div class="timer">
+                <div class="timer-header">
+                    <div>
+                        <div class="timer-title">
+                            ${timer.title}
+                        </div>
+                        <div>
+                            ${new Date(timer.datetime)
+                                .toLocaleString('ru-RU')}
+                        </div>
+                    </div>
+
+                    <button
+                        class="delete-btn"
+                        onclick="deleteTimer(${timer.id})">
+                        Удалить
+                    </button>
+                </div>
+
+                ${content}
+            </div>
+        `;
+    }).join('');
+}
+
+setInterval(renderTimers, 1000);
+
+renderTimers();
+</script>
+
+</body>
+</html>
